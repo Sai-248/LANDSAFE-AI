@@ -1,0 +1,167 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: #0d1117;
+    color: #c9d1d9;
+}
+
+.header {
+    background-color: #161b22;
+    padding: 15px 25px;
+    border-bottom: 1px solid #30363d;
+}
+
+.header h1 {
+    color: #58a6ff;
+    font-size: 24px;
+}
+
+.header p {
+    color: #8b949e;
+    font-size: 13px;
+}
+
+.container {
+    display: flex;
+    height: calc(100vh - 75px);
+}
+
+.sidebar {
+    width: 360px;
+    background-color: #161b22;
+    padding: 20px;
+    overflow-y: auto;
+    border-right: 1px solid #30363d;
+}
+
+.sidebar h2 {
+    font-size: 18px;
+    margin-bottom: 15px;
+    color: #f0f6fc;
+}
+
+.sidebar label {
+    display: block;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #8b949e;
+}
+
+.sidebar input[type="text"], 
+.sidebar input[type="range"], 
+.sidebar select {
+    width: 100%;
+    margin-top: 5px;
+    background: #0d1117;
+    color: #c9d1d9;
+    border: 1px solid #30363d;
+    padding: 8px;
+    border-radius: 6px;
+}
+
+.sidebar button {
+    width: 100%;
+    margin-top: 20px;
+    padding: 12px;
+    background-color: #238636;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.sidebar button:hover {
+    background-color: #2ea043;
+}
+
+.main-content {
+    flex-grow: 1;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#map {
+    height: 65%;
+    border-radius: 8px;
+    border: 1px solid #30363d;
+}
+
+.result-card {
+    height: 35%;
+    background-color: #161b22;
+    border-radius: 8px;
+    border: 1px solid #30363d;
+    padding: 15px;
+    overflow-y: auto;
+}
+
+.low { border-left: 6px solid #238636; }
+.moderate { border-left: 6px solid #ffc107; }
+.high { border-left: 6px solid #db6d28; }
+.critical { border-left: 6px solid #f85149; }
+
+/* -------------------------------------------------------------
+   EXACT COORDINATE PINPOINT BEACON MARKERS
+------------------------------------------------------------- */
+.beacon-pulse-red, .beacon-pulse-yellow, .beacon-pulse-green {
+    background: transparent !important;
+    border: none !important;
+}
+
+.beacon-pulse-red .beacon-core {
+    width: 22px;
+    height: 22px;
+    background-color: #ff0000;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 10px #ff0000;
+    animation: pulse-red 1.2s infinite ease-in-out;
+}
+
+.beacon-pulse-yellow .beacon-core {
+    width: 20px;
+    height: 20px;
+    background-color: #ffc107;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 10px #ffc107;
+    animation: pulse-yellow 1.5s infinite ease-in-out;
+}
+
+.beacon-pulse-green .beacon-core {
+    width: 18px;
+    height: 18px;
+    background-color: #00e676;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 10px #00e676;
+    animation: pulse-green 1.8s infinite ease-in-out;
+}
+
+@keyframes pulse-red {
+    0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.9); }
+    70% { transform: scale(1.3); box-shadow: 0 0 0 18px rgba(255, 0, 0, 0); }
+    100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); }
+}
+
+@keyframes pulse-yellow {
+    0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.9); }
+    70% { transform: scale(1.25); box-shadow: 0 0 0 15px rgba(255, 193, 7, 0); }
+    100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+}
+
+@keyframes pulse-green {
+    0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.9); }
+    70% { transform: scale(1.2); box-shadow: 0 0 0 12px rgba(0, 230, 118, 0); }
+    100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(0, 230, 118, 0); }
+}

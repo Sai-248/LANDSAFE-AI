@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LANDSAFE-AI</title>
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #0d1117; color: #c9d1d9; overflow-x: hidden; }
+
+        /* Splash Screen */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle at center, #161b22 0%, #0d1117 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 9999; transition: opacity 0.8s ease, visibility 0.8s; text-align: center; padding: 20px;
+        }
+
+        .splash-logo {
+            font-size: 58px; font-weight: 900; letter-spacing: 3px;
+            background: linear-gradient(135deg, #58a6ff 0%, #2ea043 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 12px;
+        }
+
+        .splash-tagline { font-size: 18px; color: #8b949e; max-width: 600px; margin-bottom: 30px; line-height: 1.5; }
+
+        .splash-btn {
+            padding: 14px 36px; font-size: 16px; font-weight: bold; color: #ffffff;
+            background: linear-gradient(135deg, #238636 0%, #2ea043 100%);
+            border: none; border-radius: 30px; cursor: pointer; box-shadow: 0 4px 15px rgba(46, 160, 67, 0.4);
+        }
+
+        .splash-hidden { opacity: 0; visibility: hidden; }
+
+        /* Dashboard UI */
+        .header { background-color: #161b22; padding: 16px 28px; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; }
+        .brand-heading { font-size: 24px; font-weight: 800; background: linear-gradient(135deg, #58a6ff 0%, #2ea043 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .brand-subtext { font-size: 12px; color: #8b949e; margin-top: 2px; }
+        .status-badge { background: #238636; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+
+        .main-container { display: flex; height: calc(100vh - 75px); }
+        .sidebar { width: 340px; background-color: #161b22; border-right: 1px solid #30363d; padding: 20px; overflow-y: auto; }
+        .sidebar h2 { font-size: 16px; margin-bottom: 15px; color: #f0f6fc; }
+        
+        .input-group { margin-bottom: 18px; }
+        .input-group label { display: block; font-size: 13px; margin-bottom: 6px; color: #8b949e; }
+        .input-group input[type="text"], .input-group input[type="number"], .input-group select { width: 100%; padding: 8px 12px; background: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 6px; }
+        .input-group input[type="range"] { width: 100%; accent-color: #1f6feb; cursor: pointer; }
+        
+        .btn-submit { width: 100%; padding: 12px; background-color: #238636; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-submit:hover { background-color: #2ea043; }
+
+        .content-area { flex: 1; display: flex; flex-direction: column; padding: 20px; gap: 20px; height: 100%; overflow-y: auto; position: relative; }
+        #map { width: 100%; height: 380px; min-height: 320px; border-radius: 8px; border: 1px solid #30363d; background: #222; }
+
+        .result-card { background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 18px; border-left: 5px solid #58a6ff; }
+        .result-card.critical, .result-card.high { border-left-color: #f85149; }
+        .result-card.moderate { border-left-color: #d29922; }
+        .result-card.low { border-left-color: #2ea043; }
+
+        .road-status-box { margin-top: 12px; padding: 10px 14px; border-radius: 6px; font-weight: bold; display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
+        .road-status-blocked { background-color: rgba(248, 81, 73, 0.15); color: #f85149; border: 1px solid #f85149; }
+        .road-status-safe { background-color: rgba(46, 160, 67, 0.15); color: #3fb950; border: 1px solid #2ea043; }
+
+        /* Panels Grid */
+        .info-panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+        .panel-box { background: #0d1117; padding: 12px; border-radius: 6px; border: 1px solid #30363d; font-size: 13px; }
+        .panel-title { font-weight: bold; color: #58a6ff; margin-bottom: 6px; }
+
+        /* Mobile Phone SMS Alert Pop-up */
+        .mobile-alert-popup {
+            position: fixed; top: 25px; right: 25px; width: 360px;
+            background: #161b22; border: 2px solid #f85149; border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(248, 81, 73, 0.5); padding: 15px; z-index: 10000;
+            display: none; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .phone-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #8b949e; border-bottom: 1px solid #30363d; padding-bottom: 6px; margin-bottom: 10px; }
+        .sms-body { font-size: 13px; color: #ffffff; line-height: 1.4; background: rgba(248, 81, 73, 0.15); padding: 12px; border-radius: 8px; border-left: 4px solid #f85149; }
+        .close-alert { cursor: pointer; color: #f85149; font-weight: bold; font-size: 16px; }
+
+        @keyframes popIn {
+            0% { transform: translateY(-50px) scale(0.8); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        /* Beacons */
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(248, 81, 73, 0.8); }
+            70% { transform: scale(1.3); box-shadow: 0 0 0 15px rgba(248, 81, 73, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(248, 81, 73, 0); }
+        }
+        .beacon-pulse-red .beacon-core { width: 22px; height: 22px; background: #f85149; border-radius: 50%; border: 2px solid #fff; animation: pulse-red 1.2s infinite; }
+        .beacon-pulse-green .beacon-core { width: 22px; height: 22px; background: #2ea043; border-radius: 50%; border: 2px solid #fff; }
+    </style>
+</head>
+<body>
+
+    <!-- Emergency Mobile Notification Popup -->
+    <div id="mobileAlertPopup" class="mobile-alert-popup">
+        <div class="phone-header">
+            <span>📲 EMERGENCY SMS ALERT</span>
+            <span class="close-alert" onclick="closePopup()">✖</span>
+        </div>
+        <div class="sms-body" id="smsTextContainer">
+            🚨 EMERGENCY ALERT: High Risk Detected!
+        </div>
+    </div>
+
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+        <div class="splash-logo">🛡 LANDSAFE-AI</div>
+        <div class="splash-tagline">AI Landslide Analytics, River Hydro-Sensors & Real-Time Emergency SMS Broadcast</div>
+        <button class="splash-btn" id="enterDashboardBtn">Launch Dashboard ➔</button>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <div>
+            <div class="brand-heading">🛡 LANDSAFE-AI</div>
+            <div class="brand-subtext">Integrated Hazard Intelligence System</div>
+        </div>
+        <div class="status-badge">🚨 System Active</div>
+    </div>
+
+    <div class="main-container">
+        <!-- Sidebar Controls -->
+        <div class="sidebar">
+            <h2>🕹️ Control Panel</h2>
+            <div class="input-group">
+                <label for="locationInput">🔍 Search Target Region:</label>
+                <input type="text" id="locationInput" placeholder="Enter region (e.g., Wayanad, Nellore)..." value="Nellore">
+            </div>
+
+            <div class="input-group">
+                <label for="modeSelect">⚙️ Parameter Mode:</label>
+                <select id="modeSelect">
+                    <option value="manual">Manual Slider Input</option>
+                    <option value="auto">Auto-Simulate Risk Factor</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>3-Day Rainfall (mm): <span id="cumRainVal">140</span></label>
+                <input type="range" id="cumRainSlider" min="0" max="500" value="140">
+            </div>
+
+            <div class="input-group">
+                <label>Terrain Slope (°): <span id="slopeVal">32</span></label>
+                <input type="range" id="slopeSlider" min="0" max="60" value="32">
+            </div>
+
+            <div class="input-group">
+                <label>Elevation (meters): <span id="elevationVal">850</span></label>
+                <input type="range" id="elevationSlider" min="0" max="3000" value="850">
+            </div>
+
+            <div class="input-group">
+                <label for="pastIncidentsInput">Historical Landslides / Incidents:</label>
+                <input type="number" id="pastIncidentsInput" min="0" max="20" value="2">
+            </div>
+
+            <button class="btn-submit" id="predictBtn">Evaluate Risk & Trigger Alerts</button>
+        </div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            <div id="map"></div>
+            <div id="resultBox" class="result-card">
+                <h3>Enter a target region to run spatial risk evaluation and trigger mobile hazard alerts.</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        function closePopup() {
+            document.getElementById('mobileAlertPopup').style.display = 'none';
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var map = L.map('map').setView([20.5937, 78.9629], 5);
+            L.tileLayer('http://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: 'Google Maps'
+            }).addTo(map);
+
+            document.getElementById('enterDashboardBtn').addEventListener('click', function() {
+                document.getElementById('splash-screen').classList.add('splash-hidden');
+                setTimeout(() => { map.invalidateSize(); }, 400);
+            });
+
+            // Input Display Sync
+            document.getElementById('cumRainSlider').addEventListener('input', (e) => { document.getElementById('cumRainVal').innerText = e.target.value; });
+            document.getElementById('slopeSlider').addEventListener('input', (e) => { document.getElementById('slopeVal').innerText = e.target.value; });
+            document.getElementById('elevationSlider').addEventListener('input', (e) => { document.getElementById('elevationVal').innerText = e.target.value; });
+
+            let searchMarker = null;
+
+            async function performAssessment() {
+                const locationInput = document.getElementById('locationInput');
+                const resBox = document.getElementById('resultBox');
+                if (!locationInput.value.trim()) return;
+
+                const locationText = locationInput.value.trim();
+                resBox.innerHTML = '<h3>Fetching Geographic Terrain, Hills & River Networks...</h3>';
+
+                try {
+                    const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationText)}`);
+                    const geoData = await geoRes.json();
+                    if (!geoData || geoData.length === 0) {
+                        resBox.innerHTML = `<h3 style="color:#f85149;">❌ Location search failed. Try another place.</h3>`;
+                        return;
+                    }
+
+                    const lat = parseFloat(geoData[0].lat);
+                    const lng = parseFloat(geoData[0].lon);
+                    const placeName = geoData[0].display_name.split(',')[0];
+
+                    // Gather Sidebar Inputs
+                    const mode = document.getElementById('modeSelect').value;
+                    const rain_3day = parseInt(document.getElementById('cumRainSlider').value);
+                    const slope = parseInt(document.getElementById('slopeSlider').value);
+                    const elevation = parseInt(document.getElementById('elevationSlider').value);
+                    const past_incidents = parseInt(document.getElementById('pastIncidentsInput').value) || 0;
+
+                    const response = await fetch('/predict_auto', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            lat: lat, 
+                            lng: lng, 
+                            place_name: locationText,
+                            mode: mode,
+                            rain_3day: rain_3day,
+                            slope: slope,
+                            elevation: elevation,
+                            past_incidents: past_incidents
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.status === "error") {
+                        resBox.innerHTML = `<h3 style="color:#f85149;">Server Error: ${data.message}</h3>`;
+                        return;
+                    }
+
+                    // Sync UI inputs with returned evaluated parameters
+                    document.getElementById('cumRainSlider').value = data.rain_3day;
+                    document.getElementById('cumRainVal').innerText = data.rain_3day;
+                    document.getElementById('slopeSlider').value = data.slope;
+                    document.getElementById('slopeVal').innerText = data.slope;
+                    document.getElementById('elevationSlider').value = data.elevation;
+                    document.getElementById('elevationVal').innerText = data.elevation;
+                    document.getElementById('pastIncidentsInput').value = data.past_incidents;
+
+                    const isHighRisk = data.risk_score >= 50 || data.risk_level.includes("High");
+                    const pulseClass = isHighRisk ? "beacon-pulse-red" : "beacon-pulse-green";
+
+                    if (searchMarker) map.removeLayer(searchMarker);
+
+                    searchMarker = L.marker([lat, lng], {
+                        icon: L.divIcon({ className: pulseClass, html: '<div class="beacon-core"></div>', iconSize: [22, 22] })
+                    }).addTo(map).bindPopup(`<b>${placeName}</b><br>Hazard Score: ${data.risk_score}/100`).openPopup();
+
+                    map.flyTo([lat, lng], 11, { duration: 1.5 });
+
+                    // Emergency SMS Alert Popup Display Logic
+                    if (data.sms_response && data.sms_response.message) {
+                        document.getElementById('smsTextContainer').innerText = data.sms_response.message;
+                        document.getElementById('mobileAlertPopup').style.display = 'block';
+                    } else if (data.water_data && data.water_data.water_status.includes("CRITICAL")) {
+                        document.getElementById('smsTextContainer').innerText = `🚨 EMERGENCY ALERT: High River Surge detected near ${placeName}! Flash Flood Warning!`;
+                        document.getElementById('mobileAlertPopup').style.display = 'block';
+                    } else {
+                        document.getElementById('mobileAlertPopup').style.display = 'none';
+                    }
+
+                    // Water Data
+                    const wData = data.water_data;
+                    const riverNamesStr = (data.nearby_rivers && data.nearby_rivers.length > 0) ? data.nearby_rivers.join(', ') : 'Regional River Network';
+
+                    const waterHtml = `
+                        <div class="panel-box">
+                            <div class="panel-title">🌊 River & Water Flow Status</div>
+                            <div style="margin-bottom: 4px;">Nearby River(s): <b style="color: #58a6ff;">${riverNamesStr}</b></div>
+                            <div>Water Surge: <b>+${wData.water_level_increase_m} M</b> | Flow Speed: <b>${wData.flow_speed_ms} m/s</b></div>
+                            <div style="color: ${wData.water_status.includes('CRITICAL') ? '#f85149' : '#3fb950'}; font-weight: bold; margin-top: 4px;">${wData.water_status}</div>
+                        </div>
+                    `;
+
+                    // Hills Data
+                    const hData = data.hills_data;
+                    const hillsNamesStr = (hData.hills_list && hData.hills_list.length > 0) ? hData.hills_list.join(', ') : 'Regional Elevation Slopes';
+
+                    const hillsHtml = `
+                        <div class="panel-box">
+                            <div class="panel-title">🏔️ Nearby Hills & Slope Collapse Risk</div>
+                            <div style="margin-bottom: 4px;">Nearby Hill(s): <b style="color: #58a6ff;">${hillsNamesStr}</b></div>
+                            <div>Slope Angle: <b>${data.slope}°</b> | Elevation: <b>${data.elevation} m</b></div>
+                            <div style="color: ${!hData.is_safe ? '#f85149' : '#3fb950'}; font-weight: bold; margin-top: 4px;">${hData.hill_status}</div>
+                        </div>
+                    `;
+
+                    resBox.className = `result-card ${isHighRisk ? 'critical' : 'low'}`;
+                    resBox.innerHTML = `
+                        <h3>Region: <b style="color: #58a6ff;">${placeName}</b> | Risk Level: <b>${data.risk_level}</b> (Score: ${data.risk_score}/100)</h3>
+                        <div class="road-status-box ${isHighRisk ? 'road-status-blocked' : 'road-status-safe'}">
+                            ${isHighRisk ? '🛑 ROAD BLOCKED: Severe Landslide, Rockfall & Surge Danger' : '🟢 ROUTE CLEAR: Stable Slopes & Safe Driving Conditions'}
+                        </div>
+                        <div class="info-panel-grid">
+                            ${hillsHtml}
+                            ${waterHtml}
+                        </div>
+                    `;
+
+                } catch (e) {
+                    console.error("Dashboard Processing Error:", e);
+                    resBox.innerHTML = `<h3 style="color:#f85149;">Assessment error occurred: ${e.message}</h3>`;
+                }
+            }
+
+            document.getElementById('predictBtn').addEventListener('click', performAssessment);
+        });
+    </script>
+</body>
+</html>

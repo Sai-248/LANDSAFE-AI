@@ -1,0 +1,83 @@
+import os
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
+
+MODEL_FILE = "landslide_model.pkl"
+
+def generate_synthetic_data(samples=1000):
+    np.random.seed(42)
+    rainfall = np.random.uniform(10, 350, samples)
+    cum_rainfall = np.random.uniform(50, 800, samples)
+    slope = np.random.uniform(5, 65, samples)
+    elevation = np.random.uniform(100, 3500, samples)
+    soil_type = np.random.choice([1, 2, 3, 4], samples)
+    land_cover = np.random.choice([1, 2, 3], samples)
+    historical_events = np.random.poisson(1.5, samples)
+
+    risk_score = (
+        (cum_rainfall / 800) * 0.35 +
+        (slope / 65) * 0.25 +
+        (historical_events / 5) * 0.20 +
+        (land_cover / 3) * 0.10 +
+        (soil_type / 4) * 0.10
+    )
+    
+    labels = np.where(risk_score > 0.65, 3,
+             np.where(risk_score > 0.45, 2,
+             np.where(risk_score > 0.25, 1, 0)))
+
+    return pd.DataFrame({
+        'rainfall': rainfall,
+        'cum_rainfall': cum_rainfall,
+        'slope': slope,
+        'elevation': elevation,
+        'soil_type': soil_type,
+        'land_cover': land_cover,
+        'historical_events': historical_events,
+        'label': labels
+    })
+
+def train_and_save_model():
+    if not os.path.exists(MODEL_FILE):
+        df = generate_synthetic_data()
+        X = df[['rainfall', 'cum_rainfall', 'slope', 'elevation', 'soil_type', 'land_cover', 'historical_events']]
+        y = df['label']
+
+        model = RandomForestClassifier(n_estimators=100, random_state=42)
+        model.fit(X, y)
+        joblib.dump(model, MODEL_FILE)
+
+def predict_risk(data_dict):
+    train_and_save_model()
+    model = joblib.load(MODEL_FILE)
+
+    features = np.array([[
+        float(data_dict['rainfall']),
+        float(data_dict['cum_rainfall']),
+        float(data_dict['slope']),
+        float(data_dict['elevation']),
+        int(data_dict['soil_type']),
+        int(data_dict['land_cover']),
+        int(data_dict['historical_events'])
+    ]])
+
+    probabilities = model.predict_proba(features)[0]
+    predicted_class = int(np.argmax(probabilities))
+    risk_score = float(np.sum(probabilities * np.array([0.15, 0.40, 0.70, 0.95])))
+
+    risk_levels = ["Low", "Moderate", "High", "Critical"]
+
+    explainability = {
+        "Rainfall Contribution": round(float((float(data_dict['cum_rainfall']) / 800) * 35), 1),
+        "Slope Factor": round(float((float(data_dict['slope']) / 65) * 30), 1),
+        "Soil Vulnerability": round(float((int(data_dict['soil_type']) / 4) * 15), 1),
+        "Historical Incidents": round(float(min(int(data_dict['historical_events']) * 10, 20)), 1)
+    }
+
+    return {
+        "risk_level": risk_levels[predicted_class],
+        "risk_score": round(risk_score, 2),
+        "explainability": explainability
+    }

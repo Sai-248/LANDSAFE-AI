@@ -43,12 +43,12 @@
         .main-container { display: flex; height: calc(100vh - 75px); }
         .sidebar { width: 340px; background-color: #161b22; border-right: 1px solid #30363d; padding: 20px; overflow-y: auto; }
         .sidebar h2 { font-size: 16px; margin-bottom: 15px; color: #f0f6fc; }
-        
+
         .input-group { margin-bottom: 18px; }
         .input-group label { display: block; font-size: 13px; margin-bottom: 6px; color: #8b949e; }
         .input-group input[type="text"], .input-group input[type="number"], .input-group select { width: 100%; padding: 8px 12px; background: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 6px; }
         .input-group input[type="range"] { width: 100%; accent-color: #1f6feb; cursor: pointer; }
-        
+
         .btn-submit { width: 100%; padding: 12px; background-color: #238636; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px; }
         .btn-submit:hover { background-color: #2ea043; }
 
@@ -137,8 +137,8 @@
             <div class="input-group">
                 <label for="modeSelect">⚙️ Parameter Mode:</label>
                 <select id="modeSelect">
+                    <option value="auto" selected>Auto-Simulate Risk Factor</option>
                     <option value="manual">Manual Slider Input</option>
-                    <option value="auto">Auto-Simulate Risk Factor</option>
                 </select>
             </div>
 
@@ -229,9 +229,9 @@
                     const response = await fetch('/predict_auto', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ 
-                            lat: lat, 
-                            lng: lng, 
+                        body: JSON.stringify({
+                            lat: lat,
+                            lng: lng,
                             place_name: locationText,
                             mode: mode,
                             rain_3day: rain_3day,
@@ -257,7 +257,8 @@
                     document.getElementById('elevationVal').innerText = data.elevation;
                     document.getElementById('pastIncidentsInput').value = data.past_incidents;
 
-                    const isHighRisk = data.risk_score >= 50 || data.risk_level.includes("High");
+                    const riskLevelStr = String(data.risk_level || "");
+                    const isHighRisk = data.risk_score >= 65 || riskLevelStr.includes("High") || riskLevelStr.includes("Critical");
                     const pulseClass = isHighRisk ? "beacon-pulse-red" : "beacon-pulse-green";
 
                     if (searchMarker) map.removeLayer(searchMarker);
@@ -268,11 +269,11 @@
 
                     map.flyTo([lat, lng], 11, { duration: 1.5 });
 
-                    // Emergency SMS Alert Popup Display Logic
-                    if (data.sms_response && data.sms_response.message) {
+                    // Emergency SMS Alert Popup Display Logic (High / Critical risk only)
+                    if (isHighRisk && data.sms_response && data.sms_response.message) {
                         document.getElementById('smsTextContainer').innerText = data.sms_response.message;
                         document.getElementById('mobileAlertPopup').style.display = 'block';
-                    } else if (data.water_data && data.water_data.water_status.includes("CRITICAL")) {
+                    } else if (isHighRisk && data.water_data && String(data.water_data.water_status || "").includes("CRITICAL")) {
                         document.getElementById('smsTextContainer').innerText = `🚨 EMERGENCY ALERT: High River Surge detected near ${placeName}! Flash Flood Warning!`;
                         document.getElementById('mobileAlertPopup').style.display = 'block';
                     } else {

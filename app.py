@@ -320,7 +320,7 @@ def predict_auto():
 
         sms_response = None
         if risk_score >= 65 or "High" in risk_level or "Critical" in risk_level or rain_3day >= 180:
-    sms_response = trigger_emergency_sms(place_name, risk_level, rain_3day)
+            sms_response = trigger_emergency_sms(place_name, risk_level, rain_3day)
         return jsonify({
             "status": "success",
             "place_name": place_name,

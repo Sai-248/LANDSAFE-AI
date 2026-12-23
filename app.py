@@ -319,9 +319,8 @@ def predict_auto():
         hills_data = get_nearby_hills(lat, lng, place_name, slope)
 
         sms_response = None
-        if risk_score >= 55 or rain_3day >= 120 or "CRITICAL" in water_data["water_status"]:
-            sms_response = trigger_emergency_sms(place_name, risk_level, rain_3day)
-
+        if risk_score >= 65 or "High" in risk_level or "Critical" in risk_level or rain_3day >= 180:
+    sms_response = trigger_emergency_sms(place_name, risk_level, rain_3day)
         return jsonify({
             "status": "success",
             "place_name": place_name,
